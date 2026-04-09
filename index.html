@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Hospital Management System</title>
+  <!-- Font Awesome 6 (free icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      transition: all 0.2s ease;
+    }
+
+    body {
+      background: radial-gradient(circle at 10% 20%, #0a0a1a, #03000c);
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+
+    /* LOGIN MODAL */
+    .login-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.92);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+      transition: all 0.3s;
+    }
+
+    .login-card {
+      background: #0e0b1a;
+      border: 1px solid #a855f7;
+      border-radius: 2rem;
+      padding: 2.5rem;
+      width: 90%;
+      max-width: 400px;
+      box-shadow: 0 25px 40px rgba(168, 85, 247, 0.3);
+      text-align: center;
+    }
+
+    .login-card h2 {
+      color: #e9c0ff;
+      margin-bottom: 0.5rem;
+      font-weight: 700;
+    }
+
+    .login-card p {
+      color: #b6a2d6;
+      margin-bottom: 1.8rem;
+      font-size: 0.9rem;
+    }
+
+    .login-card input {
+      width: 100%;
+      padding: 12px 18px;
+      background: #1e1a2f;
+      border: 1px solid #7c3aed;
+      border-radius: 40px;
+      color: white;
+      font-size: 1rem;
+      outline: none;
+      margin-bottom: 1.5rem;
+    }
+
+    .login-card button {
+      background: linear-gradient(95deg, #a855f7, #7c3aed);
+      border: none;
+      padding: 12px;
+      width: 100%;
+      border-radius: 40px;
+      font-weight: bold;
+      font-size: 1rem;
+      color: white;
+      cursor: pointer;
+      box-shadow: 0 5px 12px rgba(168, 85, 247, 0.4);
+    }
+
+    .error-msg {
+      color: #ff8989;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+
+    /* MAIN APP CONTAINER */
+    .app-container {
+      max-width: 1500px;
+      margin: 0 auto;
+      display: none;
+    }
+
+    /* header */
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      background: #0b0719cc;
+      backdrop-filter: blur(12px);
+      border-radius: 2rem;
+      padding: 0.8rem 2rem;
+      margin-bottom: 2rem;
+      border: 1px solid #7c3aed55;
+    }
+
+    .logo h1 {
+      font-size: 1.6rem;
+      background: linear-gradient(135deg, #d9a7ff, #b77cff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .logo span {
+      font-size: 0.8rem;
+      color: #a57cf5;
+    }
+
+    .logout-btn {
+      background: #2d1b42;
+      border: 1px solid #b77cff;
+      color: #f0e2ff;
+      padding: 8px 20px;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* TABS */
+    .tabs {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 2rem;
+      border-bottom: 1px solid #4a2c7a;
+      padding-bottom: 0.5rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #cfb5ff;
+      border-radius: 40px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #7c3aed;
+      color: white;
+      box-shadow: 0 0 12px #b77cff;
+    }
+
+    /* panels */
+    .panel {
+      display: none;
+      animation: fade 0.3s;
+    }
+
+    .panel.active-panel {
+      display: block;
+    }
+
+    @keyframes fade {
+      from { opacity: 0; transform: translateY(6px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+
+    /* cards & grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+    }
+
+    .doctor-card, .patient-card {
+      background: #0e0a1cee;
+      backdrop-filter: blur(4px);
+      border: 1px solid #8b5cf6;
+      border-radius: 1.5rem;
+      padding: 1.2rem;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+    }
+
+    .doctor-card h3, .patient-card h3 {
+      color: #e2c9ff;
+      border-left: 4px solid #a855f7;
+      padding-left: 12px;
+      margin-bottom: 12px;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin: 8px 0;
+      color: #ddd2f0;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: #2a1a45;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+    }
+
+    button, .edit-btn, .save-count, .status-toggle, .delete-btn {
+      background: #2a1e44;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 30px;
+      color: white;
+      cursor: pointer;
+      font-size: 0.8rem;
+      margin-top: 6px;
+    }
+
+    button.primary {
+      background: #7c3aed;
+    }
+
+    .delete-btn {
+      background: #5a2a3e;
+    }
+
+    input, select {
+      background: #1f1a33;
+      border: 1px solid #7c3aed;
+      padding: 8px 12px;
+      border-radius: 30px;
+      color: white;
+      outline: none;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 15px 0;
+      align-items: center;
+    }
+
+    .emergency-fab {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: linear-gradient(145deg, #d43f9d, #b91c7c);
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px #b91c7c80;
+      cursor: pointer;
+      z-index: 100;
+      border: none;
+      font-size: 28px;
+      color: white;
+      transition: 0.2s;
+    }
+
+    .emergency-fab:hover {
+      transform: scale(1.07);
+      background: #ff3a8c;
+    }
+
+    hr {
+      border-color: #4a2c7a;
+      margin: 16px 0;
+    }
+
+    .check-exist {
+      background: #18122b;
+      padding: 1rem;
+      border-radius: 1.2rem;
+      margin-top: 1rem;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      color: #6d5990;
+    }
+  </style>
+</head>
+<body>
+
+<!-- LOGIN MODAL -->
+<div id="loginOverlay" class="login-overlay">
+  <div class="login-card">
+    <i class="fas fa-hospital-user" style="font-size: 48px; color: #b87cff;"></i>
+    <h2>Hospital Management System</h2>
+    <p>Admin secure access</p>
+    <input type="password" id="adminPass" placeholder="Enter password" autocomplete="off">
+    <button id="loginBtn"><i class="fas fa-lock-open"></i> Unlock System</button>
+    <div id="loginError" class="error-msg"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="appContainer" class="app-container">
+  <div class="navbar">
+    <div class="logo">
+      <h1><i class="fas fa-stethoscope"></i> Hospital Management System</h1>
+    </div>
+    <button id="logoutMainBtn" class="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="doctorsTab"><i class="fas fa-user-md"></i> Doctors</button>
+    <button class="tab-btn" data-tab="patientsTab"><i class="fas fa-procedures"></i> Patients</button>
+    <button class="tab-btn" data-tab="overviewTab"><i class="fas fa-chart-line"></i> Overview & Check</button>
+  </div>
+
+  <!-- DOCTORS PANEL -->
+  <div id="doctorsPanel" class="panel active-panel">
+    <div style="background: #0c0820; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+      <h3><i class="fas fa-plus-circle"></i> Add New Doctor (Bio Data)</h3>
+      <div class="form-row">
+        <input type="text" id="docName" placeholder="Full Name" style="flex:2">
+        <input type="text" id="docPhone" placeholder="Phone Number" style="flex:2">
+        <button id="addDoctorBtn" class="primary"><i class="fas fa-save"></i> Add Doctor</button>
+      </div>
+    </div>
+
+    <div class="check-exist">
+      <h4><i class="fas fa-search"></i> Check Doctor Exists?</h4>
+      <div class="form-row">
+        <input type="text" id="checkDocName" placeholder="Enter doctor name">
+        <button id="verifyDoctorBtn">Verify</button>
+        <span id="doctorExistResult" style="color:#d6b3ff;"></span>
+      </div>
+    </div>
+
+    <h3><i class="fas fa-list-ul"></i> All Doctors | Manage Patient Count & Lunch/Free Status</h3>
+    <div id="doctorsListContainer" class="card-grid">
+      <!-- dynamic doctors list -->
+    </div>
+  </div>
+
+  <!-- PATIENTS PANEL -->
+  <div id="patientsPanel" class="panel">
+    <div style="background: #0c0820; border-radius: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem;">
+      <h3><i class="fas fa-user-injured"></i> Register New Patient</h3>
+      <div class="form-row">
+        <input type="text" id="patientName" placeholder="Patient name" style="flex:2">
+        <input type="text" id="patientCondition" placeholder="Condition / Halat (e.g., Stable, Critical)" style="flex:2">
+        <button id="addPatientBtn" class="primary"><i class="fas fa-plus"></i> Add Patient</button>
+      </div>
+    </div>
+
+    <h3><i class="fas fa-notes-medical"></i> Patient List | Edit Halat (Condition)</h3>
+    <div id="patientsListContainer" class="card-grid">
+      <!-- dynamic patients list -->
+    </div>
+  </div>
+
+  <!-- OVERVIEW PANEL + emergency extra -->
+  <div id="overviewPanel" class="panel">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; background: #0b071ccc; border-radius: 1.5rem; padding: 1.2rem;">
+      <div>
+        <h3><i class="fas fa-chart-simple"></i> System Snapshot</h3>
+        <p>Total Doctors: <strong id="totalDoctorsCount">0</strong> | Total Patients: <strong id="totalPatientsCount">0</strong></p>
+      </div>
+      <button id="emergencyBtnOverview" style="background:#b91c7c; padding: 10px 24px; border-radius: 40px;"><i class="fas fa-ambulance"></i> EMERGENCY + ADD PATIENT</button>
+    </div>
+    <hr>
+    <div style="background: #130c24; border-radius: 1.5rem; padding: 1rem;">
+      <h4><i class="fas fa-clock"></i> Doctor Availability & Workload</h4>
+      <div id="doctorStatusSummary" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1rem;"></div>
+    </div>
+    <hr>
+    <div class="check-exist">
+      <h4><i class="fas fa-question-circle"></i> Quick Doctor Existence Check (any name)</h4>
+      <div class="form-row">
+        <input type="text" id="quickCheckDocName" placeholder="Doctor name">
+        <button id="quickVerifyBtn">Check</button>
+        <span id="quickResult"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FLOATING EMERGENCY BUTTON (visible everywhere) -->
+  <button id="globalEmergencyFab" class="emergency-fab"><i class="fas fa-bolt"></i> ! </button>
+</div>
+
+<script>
+  // ---------- DATA MODELS ----------
+  let doctors = [];     // each: { id, name, phone, patientCount, status }
+  let patients = [];    // each: { id, name, condition }
+
+  // Load / Save localStorage
+  const STORAGE_KEY = "HMS_SystemData";
+
+  function saveData() {
+    const data = { doctors, patients };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function loadData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        doctors = parsed.doctors || [];
+        patients = parsed.patients || [];
+      } catch(e) { console.warn(e); initDefaultData(); }
+    } else {
+      initDefaultData();
+    }
+    // ensure each doctor has status and patientCount, name, phone integrity
+    doctors = doctors.map(doc => ({
+      ...doc,
+      patientCount: (typeof doc.patientCount === 'number') ? doc.patientCount : 0,
+      status: (doc.status === "Free" || doc.status === "On Lunch") ? doc.status : "Free"
+    }));
+    patients = patients.map(pat => ({ ...pat, condition: pat.condition || "Stable" }));
+  }
+
+  function initDefaultData() {
+    doctors = [
+      { id: "d1", name: "Dr. Ayesha Khalid", phone: "+92 300 1234567", patientCount: 4, status: "Free" },
+      { id: "d2", name: "Dr. Hamza Riaz", phone: "+92 321 9876543", patientCount: 7, status: "On Lunch" },
+      { id: "d3", name: "Dr. Sarah Tariq", phone: "+92 333 4455667", patientCount: 2, status: "Free" }
+    ];
+    patients = [
+      { id: "p1", name: "Usman Ghani", condition: "Critical - ICU" },
+      { id: "p2", name: "Fatima Zafar", condition: "Stable" },
+      { id: "p3", name: "Zain Ahmed", condition: "Under Observation" }
+    ];
+    saveData();
+  }
+
+  // Helper: render both panels
+  function renderDoctors() {
+    const container = document.getElementById("doctorsListContainer");
+    if (!container) return;
+    if (doctors.length === 0) {
+      container.innerHTML = `<div style="color:#bba9ff;">No doctors yet. Add one using the form above.</div>`;
+      return;
+    }
+    container.innerHTML = doctors.map(doc => `
+      <div class="doctor-card" data-id="${doc.id}">
+        <h3><i class="fas fa-user-md"></i> ${escapeHtml(doc.name)}</h3>
+        <div class="info-row"><span><i class="fas fa-phone-alt"></i> ${escapeHtml(doc.phone)}</span></div>
+        <div class="info-row">
+          <span><i class="fas fa-users"></i> Patient Count:</span>
+          <strong id="countDisplay-${doc.id}">${doc.patientCount}</strong>
+        </div>
+        <div class="form-row" style="margin: 10px 0;">
+          <input type="number" id="editCountInput-${doc.id}" value="${doc.patientCount}" min="0" style="width:90px;">
+          <button class="save-count" data-id="${doc.id}" data-action="updateCount"><i class="fas fa-pen"></i> Update Count</button>
+        </div>
+        <div class="info-row">
+          <span>Status (Free/Lunch):</span>
+          <span class="badge" id="statusBadge-${doc.id}" style="background:${doc.status === 'Free' ? '#1f5e2e' : '#7d4a2b'}">${doc.status}</span>
+          <button class="status-toggle" data-id="${doc.id}" data-status="${doc.status}"><i class="fas fa-exchange-alt"></i> Toggle Free/Lunch</button>
+        </div>
+        <div style="margin-top:12px;">
+          <button class="delete-btn" data-id="${doc.id}" data-type="doctor"><i class="fas fa-trash-alt"></i> Remove Doctor</button>
+        </div>
+      </div>
+    `).join("");
+    // attach events dynamically
+    document.querySelectorAll('.save-count').forEach(btn => {
+      btn.removeEventListener('click', handleUpdatePatientCount);
+      btn.addEventListener('click', handleUpdatePatientCount);
+    });
+    document.querySelectorAll('.status-toggle').forEach(btn => {
+      btn.removeEventListener('click', handleToggleStatus);
+      btn.addEventListener('click', handleToggleStatus);
+    });
+    document.querySelectorAll('.delete-btn[data-type="doctor"]').forEach(btn => {
+      btn.removeEventListener('click', handleDeleteDoctor);
+      btn.addEventListener('click', handleDeleteDoctor);
+    });
+  }
+
+  function handleUpdatePatientCount(e) {
+    const btn = e.currentTarget;
+    const docId = btn.getAttribute('data-id');
+    const inputElem = document.getElementById(`editCountInput-${docId}`);
+    if (!inputElem) return;
+    let newCount = parseInt(inputElem.value, 10);
+    if (isNaN(newCount)) newCount = 0;
+    const doctorIndex = doctors.findIndex(d => d.id === docId);
+    if (doctorIndex !== -1) {
+      doctors[doctorIndex].patientCount = newCount;
+      saveData();
+      renderDoctors();
+      renderOverviewStats();
+      updateDoctorSummaryCards();
+    }
+  }
+
+  function handleToggleStatus(e) {
+    const btn = e.currentTarget;
+    const docId = btn.getAttribute('data-id');
+    const doctor = doctors.find(d => d.id === docId);
+    if (doctor) {
+      doctor.status = doctor.status === "Free" ? "On Lunch" : "Free";
+      saveData();
+      renderDoctors();
+      renderOverviewStats();
+      updateDoctorSummaryCards();
+    }
+  }
+
+  function handleDeleteDoctor(e) {
+    const btn = e.currentTarget;
+    const docId = btn.getAttribute('data-id');
+    doctors = doctors.filter(d => d.id !== docId);
+    saveData();
+    renderDoctors();
+    renderPatients(); // just in case nothing else
+    renderOverviewStats();
+    updateDoctorSummaryCards();
+  }
+
+  // Patients render + edit condition
+  function renderPatients() {
+    const container = document.getElementById("patientsListContainer");
+    if (!container) return;
+    if (patients.length === 0) {
+      container.innerHTML = `<div style="color:#bba9ff;">No patients registered. Add new patient.</div>`;
+      return;
+    }
+    container.innerHTML = patients.map(pat => `
+      <div class="patient-card" data-id="${pat.id}">
+        <h3><i class="fas fa-user-injured"></i> ${escapeHtml(pat.name)}</h3>
+        <div class="info-row">
+          <span><i class="fas fa-heartbeat"></i> Current Condition:</span>
+          <strong id="conditionText-${pat.id}" style="color:#e2b0ff;">${escapeHtml(pat.condition)}</strong>
+        </div>
+        <div class="form-row" style="margin-top: 10px;">
+          <input type="text" id="editConditionInput-${pat.id}" placeholder="New condition" value="${escapeHtml(pat.condition)}" style="flex:2">
+          <button class="edit-condition-btn" data-id="${pat.id}"><i class="fas fa-edit"></i> Edit Halat</button>
+        </div>
+        <div style="margin-top: 8px;">
+          <button class="delete-btn" data-id="${pat.id}" data-type="patient"><i class="fas fa-user-slash"></i> Remove Patient</button>
+        </div>
+      </div>
+    `).join("");
+    // attach edit condition
+    document.querySelectorAll('.edit-condition-btn').forEach(btn => {
+      btn.removeEventListener('click', handleEditCondition);
+      btn.addEventListener('click', handleEditCondition);
+    });
+    document.querySelectorAll('.delete-btn[data-type="patient"]').forEach(btn => {
+      btn.removeEventListener('click', handleDeletePatient);
+      btn.addEventListener('click', handleDeletePatient);
+    });
+  }
+
+  function handleEditCondition(e) {
+    const btn = e.currentTarget;
+    const patientId = btn.getAttribute('data-id');
+    const inputField = document.getElementById(`editConditionInput-${patientId}`);
+    if (!inputField) return;
+    const newCondition = inputField.value.trim();
+    if (newCondition === "") return;
+    const patient = patients.find(p => p.id === patientId);
+    if (patient) {
+      patient.condition = newCondition;
+      saveData();
+      renderPatients();
+    }
+  }
+
+  function handleDeletePatient(e) {
+    const btn = e.currentTarget;
+    const patientId = btn.getAttribute('data-id');
+    patients = patients.filter(p => p.id !== patientId);
+    saveData();
+    renderPatients();
+    renderOverviewStats();
+  }
+
+  // Overview stats & doctor summary
+  function renderOverviewStats() {
+    document.getElementById("totalDoctorsCount").innerText = doctors.length;
+    document.getElementById("totalPatientsCount").innerText = patients.length;
+    updateDoctorSummaryCards();
+  }
+
+  function updateDoctorSummaryCards() {
+    const summaryDiv = document.getElementById("doctorStatusSummary");
+    if (!summaryDiv) return;
+    if (doctors.length === 0) {
+      summaryDiv.innerHTML = `<div style="color:#aa9eff;">No doctors available.</div>`;
+      return;
+    }
+    summaryDiv.innerHTML = doctors.map(doc => `
+      <div style="background:#191231; border-radius: 1rem; padding: 0.8rem; min-width: 200px;">
+        <strong>${escapeHtml(doc.name)}</strong><br>
+        <i class="fas fa-procedures"></i> Patients: ${doc.patientCount}<br>
+        <i class="fas fa-utensils"></i> Status: <span style="color:${doc.status === 'Free' ? '#a3f5a3' : '#ffb57c'}">${doc.status}</span><br>
+        <i class="fas fa-phone"></i> ${escapeHtml(doc.phone)}
+      </div>
+    `).join("");
+  }
+
+  // doctor existence check
+  function checkDoctorExistsByName(name) {
+    if (!name.trim()) return false;
+    return doctors.some(doc => doc.name.toLowerCase().includes(name.trim().toLowerCase()));
+  }
+
+  // Emergency function: adds patient with condition "EMERGENCY"
+  function triggerEmergency() {
+    let patientName = prompt("🚨 EMERGENCY ALERT 🚨\nEnter patient name for emergency admission:");
+    if (!patientName || patientName.trim() === "") {
+      alert("Emergency registration cancelled.");
+      return;
+    }
+    const newId = "p_" + Date.now() + "_" + Math.floor(Math.random() * 10000);
+    const newPatient = {
+      id: newId,
+      name: patientName.trim(),
+      condition: "🔴 EMERGENCY - Critical 🔴"
+    };
+    patients.push(newPatient);
+    saveData();
+    renderPatients();
+    renderOverviewStats();
+    // also show notification
+    alert(`⚠️ EMERGENCY patient "${patientName}" added with CRITICAL condition. Immediate attention required.`);
+    // optional: switch to patients tab
+    document.querySelector('.tab-btn[data-tab="patientsTab"]').click();
+  }
+
+  // generic helpers
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      return m;
+    });
+  }
+
+  // Add doctor logic
+  function addDoctorFromForm() {
+    const name = document.getElementById("docName").value.trim();
+    const phone = document.getElementById("docPhone").value.trim();
+    if (!name || !phone) {
+      alert("Please fill both name and phone number for doctor.");
+      return;
+    }
+    const newId = "doc_" + Date.now() + "_" + Math.floor(Math.random()*1000);
+    doctors.push({
+      id: newId,
+      name: name,
+      phone: phone,
+      patientCount: 0,
+      status: "Free"
+    });
+    saveData();
+    renderDoctors();
+    renderOverviewStats();
+    updateDoctorSummaryCards();
+    document.getElementById("docName").value = "";
+    document.getElementById("docPhone").value = "";
+  }
+
+  function addPatientFromForm() {
+    const name = document.getElementById("patientName").value.trim();
+    const condition = document.getElementById("patientCondition").value.trim();
+    if (!name) {
+      alert("Patient name required.");
+      return;
+    }
+    const finalCondition = condition === "" ? "Stable" : condition;
+    const newId = "pat_" + Date.now() + "_" + Math.random().toString(36);
+    patients.push({
+      id: newId,
+      name: name,
+      condition: finalCondition
+    });
+    saveData();
+    renderPatients();
+    renderOverviewStats();
+    document.getElementById("patientName").value = "";
+    document.getElementById("patientCondition").value = "";
+  }
+
+  // Tab switching
+  function initTabs() {
+    const tabs = document.querySelectorAll('.tab-btn');
+    const panels = {
+      doctorsTab: document.getElementById('doctorsPanel'),
+      patientsTab: document.getElementById('patientsPanel'),
+      overviewTab: document.getElementById('overviewPanel')
+    };
+    tabs.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabId = btn.getAttribute('data-tab');
+        Object.keys(panels).forEach(panelKey => {
+          panels[panelKey].classList.remove('active-panel');
+        });
+        if (tabId === 'doctorsTab') panels.doctorsTab.classList.add('active-panel');
+        if (tabId === 'patientsTab') panels.patientsTab.classList.add('active-panel');
+        if (tabId === 'overviewTab') panels.overviewTab.classList.add('active-panel');
+        tabs.forEach(t => t.classList.remove('active'));
+        btn.classList.add('active');
+        if (tabId === 'overviewTab') {
+          renderOverviewStats();
+          updateDoctorSummaryCards();
+        }
+      });
+    });
+  }
+
+  // Authentication & main render
+  let isLoggedIn = false;
+  const loginOverlay = document.getElementById('loginOverlay');
+  const appContainer = document.getElementById('appContainer');
+
+  document.getElementById('loginBtn').addEventListener('click', () => {
+    const password = document.getElementById('adminPass').value;
+    const errorDiv = document.getElementById('loginError');
+    if (password === "admin123") {
+      isLoggedIn = true;
+      loginOverlay.style.display = 'none';
+      appContainer.style.display = 'block';
+      loadData();
+      renderDoctors();
+      renderPatients();
+      renderOverviewStats();
+      updateDoctorSummaryCards();
+      initTabs();
+    } else {
+      errorDiv.innerText = "❌ Wrong password! Use admin123";
+    }
+  });
+
+  document.getElementById('logoutMainBtn').addEventListener('click', () => {
+    isLoggedIn = false;
+    loginOverlay.style.display = 'flex';
+    appContainer.style.display = 'none';
+    document.getElementById('adminPass').value = '';
+    document.getElementById('loginError').innerText = '';
+  });
+
+  // Add Doctor Button
+  document.getElementById('addDoctorBtn').addEventListener('click', addDoctorFromForm);
+  document.getElementById('addPatientBtn').addEventListener('click', addPatientFromForm);
+  
+  // Doctor existence verify (both panels)
+  document.getElementById('verifyDoctorBtn').addEventListener('click', () => {
+    const name = document.getElementById('checkDocName').value.trim();
+    const exists = checkDoctorExistsByName(name);
+    document.getElementById('doctorExistResult').innerHTML = exists ? `✅ Doctor "${escapeHtml(name)}" exists in system.` : `❌ No doctor found with name "${escapeHtml(name)}".`;
+  });
+  document.getElementById('quickVerifyBtn').addEventListener('click', () => {
+    const name = document.getElementById('quickCheckDocName').value.trim();
+    const exists = checkDoctorExistsByName(name);
+    document.getElementById('quickResult').innerHTML = exists ? `✅ Exists` : `❌ Not found`;
+  });
+
+  // Emergency buttons
+  const emergencyHandler = () => triggerEmergency();
+  document.getElementById('globalEmergencyFab').addEventListener('click', emergencyHandler);
+  const overviewEmerg = document.getElementById('emergencyBtnOverview');
+  if (overviewEmerg) overviewEmerg.addEventListener('click', emergencyHandler);
+
+  // Prevent initial render before login, but after login ready
+  window.addEventListener('load', () => {
+    // just preload nothing, login screen stays
+  });
+</script>
+</body>
+</html>
